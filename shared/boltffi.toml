@@ -1,0 +1,17 @@
+[package]
+name = "tuner_core"
+crate = "tuner_core"
+version = "0.1.0"
+
+[targets.android]
+output = "../android/generated"
+min_sdk = 34
+ndk_version = "29.0.14206865"
+architectures = ["arm64", "x86_64"]
+
+[targets.android.kotlin]
+package = "alasdaircooper.tuner"
+output = "../android/generated/kotlin"
+
+[targets.android.pack]
+output = "../android/generated/jniLibs"

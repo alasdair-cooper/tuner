@@ -1,0 +1,56 @@
+name: Conventional Commits
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-title:
+    name: Conventional PR title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/pr-title"
+          .githooks/commit-msg "$RUNNER_TEMP/pr-title"
+
+  android-version:
+    name: Android release version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Validate Android version
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          def read(path):
+              return json.loads(Path(path).read_text())
+
+          version = read("android/version.json")
+          if version["versionName"] != read(".release-please-manifest.json")["."]:
+              raise SystemExit("Android versionName must match the Release Please manifest.")
+          base = Path("base/android/version.json")
+          if base.exists():
+              previous = read(base)
+              bump = int(previous["versionName"] != version["versionName"])
+              if version["versionCode"] != previous["versionCode"] + bump:
+                  raise SystemExit("Increment Android versionCode by exactly one for each versionName bump.")
+          PY

@@ -1,0 +1,50 @@
+name: Propose a release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-please
+
+jobs:
+  propose:
+    if: github.ref == 'refs/heads/main' && vars.RELEASE_APP_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      # A GitHub App token lets updates to the release PR trigger required checks.
+      - uses: actions/create-github-app-token@v3
+        id: token
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          token: ${{ steps.token.outputs.token }}
+      - name: Set Android version code on the release PR
+        if: steps.release.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          RELEASE_PR: ${{ steps.release.outputs.pr }}
+        run: |
+          branch=$(jq -er '.headBranchName' <<< "$RELEASE_PR")
+          endpoint="repos/$GITHUB_REPOSITORY/contents/android/version.json"
+          base=$(gh api "$endpoint" -f ref=main --method GET --jq .content | base64 --decode)
+          proposed=$(gh api "$endpoint" -f ref="$branch" --method GET)
+          version=$(jq -r .content <<< "$proposed" | base64 --decode)
+          code=$(jq -er '.versionCode + 1' <<< "$base")
+          if jq -e --argjson code "$code" '.versionCode == $code' <<< "$version" >/dev/null; then
+            exit 0
+          fi
+          updated=$(jq --argjson code "$code" '.versionCode = $code' <<< "$version" | base64 -w0)
+          gh api --method PUT "$endpoint" \
+            -f branch="$branch" -f sha="$(jq -er .sha <<< "$proposed")" \
+            -f message='chore(android): increment release version code' \
+            -f content="$updated" --silent

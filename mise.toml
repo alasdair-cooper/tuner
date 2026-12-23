@@ -1,0 +1,119 @@
+[tools]
+rust = { version = "1.97.1", components = "rustfmt,clippy", targets = "aarch64-linux-android,x86_64-linux-android,wasm32-unknown-unknown" }
+java = "temurin-21.0.13+9.0.LTS"
+gradle = "8.13"
+android-sdk = "19.0"
+"cargo:boltffi_cli" = "0.29.3"
+"cargo:wasm-bindgen-cli" = "0.2.130"
+node = "26.14.0"
+"npm:vite-plus" = "1.10.0"
+"npm:typescript" = "5.9.3"
+
+[tasks.git-hooks]
+description = "Optionally enable the repository's Conventional Commit hook"
+run = '''
+set -eu
+[ -z "${CI:-}" ] || exit 0
+[ -f .githooks/commit-msg ] || exit 0
+git rev-parse --is-inside-work-tree 2>/dev/null | grep -qx true || exit 0
+
+if hooks_path=$(git config --get core.hooksPath); then
+  if [ "$hooks_path" != ".githooks" ]; then
+    printf 'Leaving existing core.hooksPath unchanged: %s\n' "$hooks_path" >&2
+  fi
+  exit 0
+fi
+hooks_dir=$(git rev-parse --git-path hooks)
+for hook in "$hooks_dir"/*; do
+  case "$hook" in *.sample) continue ;; esac
+  if [ -f "$hook" ] && [ -x "$hook" ]; then
+    printf 'Leaving existing Git hook unchanged: %s\n' "$hook" >&2
+    exit 0
+  fi
+done
+git config --local core.hooksPath .githooks
+'''
+
+[tasks.check]
+description = "Check Rust formatting and lints"
+run = [
+  "cargo fmt --all -- --check",
+  "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
+]
+
+[tasks.test]
+description = "Test the shared Rust core"
+run = "cargo test --workspace --all-features --locked"
+
+[tasks.web-bindings]
+description = "Generate browser WebAssembly bindings"
+run = [
+  "cargo build --locked -p tuner_core --lib --release --target wasm32-unknown-unknown",
+  "wasm-bindgen --target web --out-dir web/generated target/wasm32-unknown-unknown/release/tuner_core.wasm",
+]
+
+[tasks.web-setup]
+description = "Generate browser bindings and install locked web dependencies"
+depends = ["web-bindings"]
+dir = "web"
+run = "npm ci"
+
+[tasks.web-dev]
+description = "Run the Vite Plus development server"
+depends = ["web-setup"]
+dir = "web"
+run = "vp dev"
+
+[tasks.web-check]
+description = "Lint and type-check the browser client"
+depends = ["web-setup"]
+dir = "web"
+run = [
+  "vp lint src vite.config.ts",
+  "tsc --noEmit",
+]
+
+[tasks.web-build]
+description = "Build the static browser client into web/dist"
+depends = ["web-check"]
+dir = "web"
+run = "vp build"
+
+[tasks.web-serve]
+description = "Serve the browser client at http://localhost:8000"
+depends = ["web-build"]
+run = "python3 -m http.server 8000 --bind 127.0.0.1 --directory web/dist"
+
+[tasks.android-sdk]
+description = "Install Android SDK packages (review and accept Google's licenses interactively)"
+run = 'sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"'
+
+[tasks.android-types]
+description = "Generate Kotlin message types from the Rust app"
+run = "cargo run --locked -p tuner_core --bin codegen --features codegen -- android/generated/kotlin"
+
+[tasks.android-bindings]
+description = "Build optimized Android native libraries and generate Kotlin bindings"
+depends = ["android-types"]
+dir = "shared"
+run = "boltffi pack android --release"
+
+[tasks.android-build]
+description = "Build a debug APK (Gradle generates bindings automatically)"
+dir = "android"
+run = "gradle --no-daemon :app:assembleDebug"
+
+[tasks.android-release-build]
+description = "Build the unsigned release APK"
+dir = "android"
+run = "gradle --no-daemon :app:assembleRelease"
+
+[tasks.android-check]
+description = "Run Android lint and JVM tests"
+dir = "android"
+run = "gradle --no-daemon :app:lintDebug :app:testDebugUnitTest"
+
+[tasks.android-test]
+description = "Run tuner UI tests on a connected Android device/emulator"
+dir = "android"
+run = "gradle --no-daemon :app:connectedDebugAndroidTest"

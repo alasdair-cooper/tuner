@@ -1,0 +1,11 @@
+.git
+target
+shared/target
+web/dist
+web/generated
+web/node_modules
+android/.gradle
+android/.kotlin
+android/**/build
+android/generated
+android/local.properties

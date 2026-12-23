@@ -1,0 +1,13 @@
+/target/
+/shared/target/
+/android/.gradle/
+/android/.kotlin/
+/android/**/build/
+/android/generated/
+/android/local.properties
+/web/dist/
+/web/generated/
+/web/node_modules/
+/.idea/
+*.iml
+.DS_Store

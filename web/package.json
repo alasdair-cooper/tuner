@@ -1,0 +1,17 @@
+{
+  "name": "tuner-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vp build",
+    "dev": "vp dev"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.5",
+    "solid-js": "2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
+  }
+}

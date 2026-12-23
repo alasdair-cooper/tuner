@@ -1,0 +1,88 @@
+name: Package Android release
+
+on:
+  push:
+    branches: [main]
+    paths: [android/version.json]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this version to GitHub Releases
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: android-signing
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v4
+        with:
+          install: false
+      - name: Install Android build tools
+        run: |
+          mise install rust java gradle android-sdk cargo:boltffi_cli
+          # Keep consuming input until sdkmanager exits, but use its exit status.
+          set +o pipefail
+          yes | mise run android-sdk
+      - run: mise run android-release-build
+      - name: Sign and verify APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          export ANDROID_KEYSTORE="$(mktemp)"
+          trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE"
+          mise exec -- sh android/sign-apk.sh tuner.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tuner-release-apk
+          path: tuner.apk
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' || inputs.publish
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: tuner-release-apk
+      - name: Publish verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er '.versionName | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' android/version.json)
+          tag="v$version"
+          existing_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" \
+            --jq ".[] | select(.ref == \"refs/tags/$tag\") | .ref")
+          if [ -n "$existing_tag" ]; then
+            echo "Tag $tag already exists; refusing to modify a release for it."
+            exit 1
+          fi
+          if release=$(gh release view "$tag" --json isDraft,targetCommitish); then
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' <<< "$release"
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Tuner $tag" --generate-notes
+          fi
+          gh release upload "$tag" tuner.apk --clobber
+          gh release edit "$tag" --draft=false
