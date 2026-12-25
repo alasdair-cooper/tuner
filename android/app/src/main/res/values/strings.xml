@@ -1,3 +1,26 @@
 <resources>
     <string name="app_name">Tuner</string>
+    <string name="reference_hz">A4 = %1$d Hz</string>
+    <string name="start_listening">Start listening</string>
+    <string name="stop_listening">Stop listening</string>
+    <string name="cancel_permission">Cancel microphone request</string>
+    <string name="microphone_permission">Allow microphone access in Settings, then try again.</string>
+    <string name="microphone_failed">Could not use the microphone. Try again.</string>
+    <string name="tone_failed">Could not play the reference tone.</string>
+    <string name="play_tone">Play reference tone</string>
+    <string name="stop_tone">Stop reference tone</string>
+    <string name="playing">Playing reference tone</string>
+    <string name="not_heard">Not heard</string>
+    <string name="last_pitch">Not heard. Last pitch: %1$s</string>
+    <string name="last_pitch_near_center">Near center</string>
+    <string name="in_tune">In tune</string>
+    <string name="near_center">Near center, not yet steady</string>
+    <plurals name="cents_flat">
+        <item quantity="one">%d cent flat</item>
+        <item quantity="other">%d cents flat</item>
+    </plurals>
+    <plurals name="cents_sharp">
+        <item quantity="one">%d cent sharp</item>
+        <item quantity="other">%d cents sharp</item>
+    </plurals>
 </resources>
