@@ -1,50 +1,34 @@
-//! Serialized Crux bridge exposed to native shells by BoltFFI.
-use crux_core::{
-    Core,
-    bridge::{Bridge, EffectId},
-};
+//! Native shell bindings: generated Crux control/view types and direct PCM input.
+use crux_core::bridge::BincodeFfiFormat;
 
-use crate::Tuner;
+use crate::shell::ShellCore;
 
-pub struct CoreFfi {
-    core: Bridge<Tuner>,
-}
-
-impl Default for CoreFfi {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+#[derive(Default)]
+pub struct CoreFfi(ShellCore);
 
 #[boltffi::export]
 impl CoreFfi {
     pub fn new() -> Self {
-        Self {
-            core: Bridge::new(Core::new()),
-        }
+        Self::default()
     }
 
     pub fn update(&self, data: &[u8]) -> Vec<u8> {
-        let mut effects = Vec::new();
-        self.core
-            .update(data, &mut effects)
-            .expect("shell must send a valid serialized Event");
-        effects
-    }
-
-    pub fn resolve(&self, id: u32, data: &[u8]) -> Vec<u8> {
-        let mut effects = Vec::new();
-        self.core
-            .resolve(EffectId(id), data, &mut effects)
-            .expect("shell must resolve a pending effect with a valid response");
-        effects
+        self.0
+            .update::<BincodeFfiFormat>(data)
+            .expect("shell must send a valid serialized Event")
     }
 
     pub fn view(&self) -> Vec<u8> {
-        let mut view = Vec::new();
-        self.core
-            .view(&mut view)
-            .expect("view model must serialize");
-        view
+        self.0
+            .view::<BincodeFfiFormat>()
+            .expect("view model must serialize")
+    }
+
+    /// Empty if this batch did not change the view.
+    pub fn audio(&self, sample_rate: u32, samples: Vec<f32>) -> Vec<u8> {
+        self.0
+            .audio::<BincodeFfiFormat>(sample_rate, samples)
+            .expect("view model must serialize")
+            .unwrap_or_default()
     }
 }

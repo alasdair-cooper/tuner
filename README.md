@@ -1,9 +1,16 @@
 # Tuner
 
-A [Crux](https://redbadger.github.io/crux/) starter with a shared Rust core,
-a SolidJS browser shell, and a Kotlin/Jetpack Compose Android shell. Both
-shells send an initialization event and display **Hello, world!** from the
-core. There is no tuning or audio functionality yet.
+An open-string tuner for violin, viola, cello, and standard four-string bass,
+with a shared [Crux](https://redbadger.github.io/crux/) Rust core, a SolidJS
+web app, and a Jetpack Compose Android app.
+
+Choose an instrument, then tap the microphone to begin listening. Bow or
+pluck one or more open strings. Each detected string gets a damped pitch dot:
+sharp is above the band, flat is below it, and a steady dot turns green within
+±2 cents. A fading hollow ring marks where the last pitch landed after a
+string falls silent. Tap a note name to play or stop that string’s reference tone.
+Playback stops listening; tap the microphone to start listening again.
+Audio is processed on the device and is not saved or sent anywhere.
 
 ## Setup
 
@@ -33,6 +40,7 @@ for the Vite Plus development server. `mise run web-build` generates typed
 WebAssembly bindings, runs lint and type checks, and builds the static
 site in `web/dist/`. Serve it over HTTP(S), with `.wasm` served as
 `application/wasm`. The site includes a privacy policy at `/privacy.html`.
+The microphone and AudioWorklet require a secure context (HTTPS or localhost).
 
 The [image workflow](.github/workflows/image.yml) is configured to publish
 the browser image to `ghcr.io/alasdair-cooper/tuner:latest` on `main` using

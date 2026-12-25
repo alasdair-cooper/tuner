@@ -1,0 +1,64 @@
+:root {
+  color-scheme: dark;
+  --background: #111917;
+  --surface: #1a2821;
+  --edge: #40574a;
+  --text: #eff8f3;
+  --muted: #b9c8bf;
+  --green: #a5ebbf;
+  --amber: #ffd19b;
+  --band: #365746;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--text); font: 16px/1.3 system-ui, sans-serif; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
+.tuner {
+  display: flex; flex-direction: column; gap: 12px;
+  width: min(100%, 1060px); min-height: 320px; height: 100dvh;
+  margin: auto; padding: clamp(12px, 2.4vw, 28px);
+}
+.toolbar, .audio-controls { display: flex; align-items: center; gap: 8px; }
+.toolbar { justify-content: space-between; }
+.instrument select, .audio-button {
+  min-height: 44px; border: 1px solid #577064; border-radius: 8px;
+  background: #263a30; padding: 0 12px;
+}
+.audio-button { display: grid; place-items: center; min-width: 44px; color: var(--muted); }
+.audio-button.active { background: var(--band); color: var(--green); }
+.audio-button.tone, .note.sounding { color: var(--amber); }
+.reference, footer { color: var(--muted); font-size: .82rem; }
+.error { color: var(--amber); margin: 0; font-size: .875rem; }
+.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.board {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; flex: 1;
+  min-height: 190px; border: 1px solid var(--edge); border-radius: 16px;
+  overflow: hidden; background: var(--surface);
+}
+.plot, .notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.plot { background: linear-gradient(to bottom, transparent 45%, var(--band) 45% 55%, transparent 55%); }
+.lane { position: relative; }
+.wire { position: absolute; inset: 0 auto 0 50%; width: 1px; transform: translateX(-50%); background: #91ad9d; }
+.lane:first-child .wire { width: 2px; }
+.lane.unheard .wire { background: repeating-linear-gradient(to bottom, #91ad9d 0 4px, transparent 4px 9px); }
+.lane.sounding .wire { background: var(--amber); }
+.dot {
+  position: absolute; left: 50%; transform: translate(-50%, -50%);
+  width: clamp(16px, 3vw, 24px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--amber); outline: 3px solid var(--surface);
+}
+.dot.tuned { background: var(--green); }
+.dot.ghost { background: var(--surface); border: 2px solid var(--muted); outline: 0; }
+.notes { border-top: 1px solid var(--edge); }
+.note {
+  display: flex; justify-content: center; align-items: center; gap: 3px;
+  border: 0; background: transparent; min-height: 56px;
+  padding: 8px 0; font-size: clamp(23px, 5vw, 32px); font-weight: 700;
+}
+.note:hover, .note.sounding { background: #273b30; }
+.note .icon { width: 14px; height: 14px; color: var(--muted); }
+footer { text-align: right; }
+footer a { color: inherit; text-underline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
